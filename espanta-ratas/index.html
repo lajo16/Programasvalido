@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161a">
+<title>Espanta Ratas</title>
+<style>
+  :root {
+    --bg: #14161a; --card: #1e2127; --line: #2c3039; --text: #eef0f3;
+    --muted: #9aa1ad; --accent: #f2a93b; --on: #3ecf8e; --off: #e5534b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 480px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 1.5rem; margin: 4px 0 2px; }
+  .sub { color: var(--muted); margin: 0 0 18px; font-size: .95rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px; margin-bottom: 14px; }
+  .card h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  #power { width: 100%; aspect-ratio: 1 / 1; max-width: 220px; display: block; margin: 6px auto 10px;
+    border-radius: 50%; border: 4px solid var(--off); background: radial-gradient(circle, #262a31, #1a1d22);
+    color: var(--text); font-size: 1.3rem; font-weight: 700; cursor: pointer;
+    transition: border-color .2s, box-shadow .2s; -webkit-tap-highlight-color: transparent; }
+  #power.on { border-color: var(--on); box-shadow: 0 0 40px rgba(62,207,142,.35); }
+  #power small { display: block; font-size: .8rem; font-weight: 400; color: var(--muted); margin-top: 6px; }
+  #status { text-align: center; color: var(--muted); min-height: 1.4em; font-variant-numeric: tabular-nums; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .modes button { background: #262a31; color: var(--text); border: 2px solid transparent; border-radius: 10px;
+    padding: 12px 8px; font-size: .95rem; cursor: pointer; text-align: left; }
+  .modes button span { display: block; color: var(--muted); font-size: .75rem; margin-top: 3px; }
+  .modes button.sel { border-color: var(--accent); }
+  label { display: flex; justify-content: space-between; font-size: .9rem; margin: 12px 0 6px; }
+  label output { color: var(--accent); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  select { width: 100%; padding: 10px; border-radius: 10px; background: #262a31; color: var(--text);
+    border: 1px solid var(--line); font-size: .95rem; }
+  canvas { width: 100%; height: 70px; display: block; border-radius: 8px; background: #111317; }
+  .note { font-size: .85rem; color: var(--muted); line-height: 1.5; }
+  .note b { color: var(--text); }
+  .note ul { padding-left: 18px; margin: 6px 0 0; }
+  .warn { border-color: #5a4320; background: #221d15; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🐀 Espanta Ratas</h1>
+  <p class="sub">Emite sonidos agudos y molestos para ahuyentar roedores desde tu celular.</p>
+
+  <div class="card">
+    <button id="power" aria-pressed="false">APAGADO<small>Toca para iniciar</small></button>
+    <div id="status">Listo</div>
+  </div>
+
+  <div class="card">
+    <h2>Modo de sonido</h2>
+    <div class="modes" id="modes">
+      <button data-mode="sweep" class="sel">Barrido agudo<span>Sube y baja 14–20 kHz</span></button>
+      <button data-mode="pulse">Pulsos aleatorios<span>Ráfagas impredecibles</span></button>
+      <button data-mode="hiss">Bufido de gato<span>Siseo de depredador</span></button>
+      <button data-mode="mix">Mezcla<span>Alterna todos los modos</span></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Ajustes</h2>
+    <label>Frecuencia máxima <output id="fmaxOut"></output></label>
+    <input type="range" id="fmax" min="10000" max="22000" step="500" value="20000">
+    <label>Volumen <output id="volOut"></output></label>
+    <input type="range" id="vol" min="0" max="100" step="1" value="80">
+    <label>Apagar automáticamente</label>
+    <select id="timer">
+      <option value="0">Nunca</option>
+      <option value="15">15 minutos</option>
+      <option value="30">30 minutos</option>
+      <option value="60" selected>1 hora</option>
+      <option value="240">4 horas</option>
+      <option value="480">8 horas (toda la noche)</option>
+    </select>
+    <label style="margin-top:14px">Señal en vivo</label>
+    <canvas id="scope"></canvas>
+  </div>
+
+  <div class="card warn">
+    <h2>Úsalo bien</h2>
+    <div class="note">
+      <ul>
+        <li>Sube el <b>volumen del celular al máximo</b> y quita el modo silencio (en iPhone, el interruptor lateral silencia la app).</li>
+        <li>La pantalla se mantiene encendida mientras suena; deja el celular <b>cargando</b> y apuntando hacia donde andan las ratas.</li>
+        <li>Si los humanos no oyen el barrido es normal: con la edad dejamos de oír por encima de ~16 kHz. Baja la frecuencia máxima para comprobar que suena.</li>
+        <li><b>No lo uses cerca de mascotas</b> como hámsters, cobayas, conejos, perros o gatos: también lo oyen.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Lo que conviene saber</h2>
+    <p class="note">El altavoz de un celular no llega al ultrasonido real (las ratas oyen hasta ~90 kHz, el teléfono no pasa de ~20–22 kHz), y los roedores se acostumbran a los sonidos en pocos días. Úsalo como ayuda temporal para que se alejen de una zona; para eliminarlas de verdad hace falta <b>tapar huecos y entradas</b>, <b>no dejar comida ni basura</b> a su alcance y usar <b>trampas</b>.</p>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const powerBtn = $('power'), statusEl = $('status');
+  const fmax = $('fmax'), vol = $('vol'), timerSel = $('timer');
+  const scope = $('scope'), sctx = scope.getContext('2d');
+
+  let ctx = null, master = null, analyser = null;
+  let running = false, mode = 'sweep', schedId = null, wakeLock = null;
+  let stopAt = 0, tickId = null, mixIdx = 0, mixUntil = 0, nextEvent = 0;
+  const live = new Set();
+
+  const fmt = hz => (hz / 1000).toFixed(1) + ' kHz';
+  const showVals = () => { $('fmaxOut').textContent = fmt(+fmax.value); $('volOut').textContent = vol.value + ' %'; };
+  showVals();
+
+  function initAudio() {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain();
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    master.connect(analyser).connect(ctx.destination);
+    // El techo real depende de la tasa de muestreo del dispositivo
+    const nyq = ctx.sampleRate / 2 - 500;
+    fmax.max = Math.floor(nyq / 500) * 500;
+    if (+fmax.value > +fmax.max) fmax.value = fmax.max;
+    showVals();
+  }
+
+  const setVol = () => { if (master) master.gain.setTargetAtTime((+vol.value / 100) ** 1.5, ctx.currentTime, 0.05); };
+
+  function track(node, until) {
+    live.add(node);
+    node.onended = () => live.delete(node);
+    node.stop(until);
+  }
+
+  let noiseBuf = null;
+  function noise() {
+    if (!noiseBuf) {
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const s = ctx.createBufferSource();
+    s.buffer = noiseBuf; s.loop = true;
+    return s;
+  }
+
+  // ---- Generadores: cada uno programa un "evento" y devuelve su duración en s ----
+  function sweep(t) {
+    const hi = +fmax.value, lo = Math.max(hi - 6000, 8000), dur = 1.6;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(lo, t);
+    o.frequency.linearRampToValueAtTime(hi, t + dur / 2);
+    o.frequency.linearRampToValueAtTime(lo, t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.9, t + 0.03);
+    g.gain.setValueAtTime(0.9, t + dur - 0.03);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g).connect(master);
+    o.start(t); track(o, t + dur);
+    return dur;
+  }
+
+  function pulse(t) {
+    const hi = +fmax.value, lo = Math.max(hi - 7000, 8000);
+    const n = 3 + Math.floor(Math.random() * 6);
+    let at = t;
+    for (let i = 0; i < n; i++) {
+      const len = 0.04 + Math.random() * 0.15;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = Math.random() < 0.5 ? 'square' : 'sine';
+      o.frequency.setValueAtTime(lo + Math.random() * (hi - lo), at);
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(o.type === 'square' ? 0.35 : 0.9, at + 0.005);
+      g.gain.setValueAtTime(o.type === 'square' ? 0.35 : 0.9, at + len - 0.005);
+      g.gain.linearRampToValueAtTime(0, at + len);
+      o.connect(g).connect(master);
+      o.start(at); track(o, at + len);
+      at += len + 0.03 + Math.random() * 0.12;
+    }
+    return (at - t) + 0.2 + Math.random() * 1.2; // silencio irregular
+  }
+
+  function hiss(t) {
+    const dur = 0.9 + Math.random() * 0.9;
+    const src = noise(), hp = ctx.createBiquadFilter(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 2500;
+    bp.type = 'peaking'; bp.frequency.value = 5000 + Math.random() * 3000; bp.gain.value = 10; bp.Q.value = 1.5;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(1, t + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.5, t + dur * 0.7);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    src.connect(hp).connect(bp).connect(g).connect(master);
+    src.start(t, Math.random()); track(src, t + dur);
+    // "escupido" corto al final, como el gato al bufar
+    if (Math.random() < 0.6) {
+      const s2 = noise(), g2 = ctx.createGain(), f2 = ctx.createBiquadFilter();
+      f2.type = 'bandpass'; f2.frequency.value = 3500; f2.Q.value = 0.8;
+      const ts = t + dur + 0.05;
+      g2.gain.setValueAtTime(0, ts);
+      g2.gain.linearRampToValueAtTime(1, ts + 0.01);
+      g2.gain.exponentialRampToValueAtTime(0.01, ts + 0.15);
+      s2.connect(f2).connect(g2).connect(master);
+      s2.start(ts); track(s2, ts + 0.16);
+    }
+    return dur + 0.6 + Math.random() * 1.5;
+  }
+
+  const gens = { sweep, pulse, hiss };
+  const mixOrder = ['sweep', 'pulse', 'hiss'];
+
+  function currentGen() {
+    if (mode !== 'mix') return gens[mode];
+    if (ctx.currentTime >= mixUntil) {
+      mixIdx = (mixIdx + 1) % mixOrder.length;
+      mixUntil = ctx.currentTime + 8 + Math.random() * 10;
+    }
+    return gens[mixOrder[mixIdx]];
+  }
+
+  // Programa eventos con antelación para que suene sin cortes
+  function scheduler() {
+    while (nextEvent < ctx.currentTime + 0.5) {
+      const t = Math.max(nextEvent, ctx.currentTime + 0.02);
+      nextEvent = t + currentGen()(t);
+    }
+  }
+
+  function stopAll() { for (const n of live) { try { n.stop(); } catch (e) {} } live.clear(); }
+
+  async function start() {
+    initAudio();
+    await ctx.resume();
+    setVol();
+    running = true;
+    nextEvent = ctx.currentTime + 0.05;
+    mixUntil = 0;
+    scheduler();
+    schedId = setInterval(scheduler, 100);
+    const mins = +timerSel.value;
+    stopAt = mins ? Date.now() + mins * 60000 : 0;
+    tickId = setInterval(tick, 1000); tick();
+    powerBtn.classList.add('on'); powerBtn.setAttribute('aria-pressed', 'true');
+    powerBtn.innerHTML = 'ENCENDIDO<small>Toca para detener</small>';
+    requestWake();
+    draw();
+  }
+
+  function stop(msg) {
+    running = false;
+    clearInterval(schedId); clearInterval(tickId);
+    stopAll();
+    powerBtn.classList.remove('on'); powerBtn.setAttribute('aria-pressed', 'false');
+    powerBtn.innerHTML = 'APAGADO<small>Toca para iniciar</small>';
+    statusEl.textContent = msg || 'Detenido';
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  }
+
+  function tick() {
+    if (!running) return;
+    if (stopAt) {
+      const left = stopAt - Date.now();
+      if (left <= 0) return stop('Temporizador terminado');
+      const h = Math.floor(left / 3600000), m = Math.floor(left / 60000) % 60, s = Math.floor(left / 1000) % 60;
+      statusEl.textContent = 'Sonando · se apaga en ' + (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    } else statusEl.textContent = 'Sonando sin límite de tiempo';
+  }
+
+  async function requestWake() {
+    try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && running) { requestWake(); ctx.resume(); }
+  });
+
+  function draw() {
+    const w = scope.width = scope.clientWidth * devicePixelRatio, h = scope.height = scope.clientHeight * devicePixelRatio;
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(data);
+    sctx.clearRect(0, 0, w, h);
+    const bw = w / data.length;
+    for (let i = 0; i < data.length; i++) {
+      const v = data[i] / 255;
+      sctx.fillStyle = `hsl(${30 + v * 120}, 80%, ${35 + v * 25}%)`;
+      sctx.fillRect(i * bw, h - v * h, Math.max(bw, 1), v * h);
+    }
+    if (running) requestAnimationFrame(draw);
+  }
+
+  powerBtn.addEventListener('click', () => running ? stop() : start());
+  $('modes').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#modes button').forEach(x => x.classList.toggle('sel', x === b));
+    mode = b.dataset.mode;
+    if (running) { stopAll(); nextEvent = ctx.currentTime + 0.05; mixUntil = 0; }
+  });
+  fmax.addEventListener('input', showVals);
+  vol.addEventListener('input', () => { showVals(); setVol(); });
+  timerSel.addEventListener('change', () => {
+    if (!running) return;
+    const mins = +timerSel.value;
+    stopAt = mins ? Date.now() + mins * 60000 : 0; tick();
+  });
+})();
+</script>
+</body>
+</html>
